@@ -199,6 +199,14 @@ export default function PostDetailsModal({ posts, clientName, date, onClose }) {
                 <span className="text-xs px-2 py-0.5 rounded-full bg-zinc-200 text-zinc-700 font-medium">
                   Row #{currentPost.rowIndex || 'N/A'}
                 </span>
+                {currentPost.isPosted && (
+                  <span
+                    style={{ backgroundColor: currentPost.colGColor || '#00FF00' }}
+                    className="text-xs px-2 py-0.5 rounded-full text-zinc-950 font-bold border border-green-600/50"
+                  >
+                    POSTED
+                  </span>
+                )}
               </div>
               <p className="text-xs text-zinc-500 flex items-center gap-1.5 mt-0.5">
                 <Calendar className="w-3.5 h-3.5 text-zinc-400" />

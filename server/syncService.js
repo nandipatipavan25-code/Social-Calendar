@@ -148,7 +148,7 @@ class SyncService {
       throw new Error('No local spreadsheet archive found');
     }
 
-    const wb = XLSX.readFile(fileToRead);
+    const wb = XLSX.readFile(fileToRead, { cellStyles: true });
     return this.syncFromWorkbook(wb, 'Google Sheets (Live Cache)');
   }
 
@@ -174,7 +174,7 @@ class SyncService {
           throw new Error('Downloaded file is too small; sheet may be private or invalid');
         }
 
-        const wb = XLSX.readFile(LIVE_XLSX_PATH);
+        const wb = XLSX.readFile(LIVE_XLSX_PATH, { cellStyles: true });
         const updatedCache = this.syncFromWorkbook(wb, 'Google Sheets (Live Connected)');
 
         const durationSeconds = ((Date.now() - startTime) / 1000).toFixed(1);

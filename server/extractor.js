@@ -29,6 +29,25 @@ const INTERNAL_SHEETS = new Set([
   'approval process'
 ]);
 
+function getCellFillHex(sheet, colIdx, rowIdx) {
+  if (!sheet) return null;
+  const addr = XLSX.utils.encode_cell({ c: colIdx, r: rowIdx });
+  const cell = sheet[addr];
+  const rgb = cell?.s?.fgColor?.rgb || cell?.s?.bgColor?.rgb || '';
+  if (!rgb || typeof rgb !== 'string') return null;
+  const clean = rgb.trim().toUpperCase().replace(/^FF(?=[0-9A-F]{6}$)/, '');
+  if (!/^[0-9A-F]{6}$/.test(clean) || clean === 'FFFFFF') return null;
+  return `#${clean}`;
+}
+
+function isGreenPostedHex(hex) {
+  if (!hex || !/^#[0-9A-F]{6}$/i.test(hex)) return false;
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return g >= 110 && g > r + 35 && g > b + 35;
+}
+
 function isInternalSheet(name) {
   if (!name) return true;
   const lower = name.trim().toLowerCase();
@@ -192,8 +211,12 @@ function extractPostsFromWorkbook(wb, existingDataEntryMap = {}) {
       const creativeLink = linkCol >= 0 ? String(row[linkCol] || '').trim() : '';
       const deadline = deadlineCol >= 0 ? (parseDateValue(row[deadlineCol]) || String(row[deadlineCol] || '').trim()) : '';
       const approval = approvalCol >= 0 ? String(row[approvalCol] || '').trim() : '';
-      const status = ragStatusCol >= 0 ? String(row[ragStatusCol] || '').trim() : '';
+      const rawStatus = ragStatusCol >= 0 ? String(row[ragStatusCol] || '').trim() : '';
       const structuringDate = structuringDateCol >= 0 ? parseDateValue(row[structuringDateCol]) : null;
+      const colGColor = getCellFillHex(sheet, 6, r);
+      const colGText = String(row[6] || '').trim().toLowerCase();
+      const isPosted = isGreenPostedHex(colGColor) || colGText === 'posted';
+      const status = isPosted ? 'Posted' : (rawStatus || null);
 
       // Ignore completely empty rows
       if (!topic && !imgContent && !description && !postType && !creativeLink) {
@@ -229,6 +252,8 @@ function extractPostsFromWorkbook(wb, existingDataEntryMap = {}) {
         internalDeadline: deadline || null,
         clientApproval: approval || null,
         status: status || null,
+        isPosted,
+        colGColor: colGColor || null,
         structuringDate: structuringDate || null,
         dataEntryDate: dataEntryDate || 'Not Available',
         dataAddedMonth,

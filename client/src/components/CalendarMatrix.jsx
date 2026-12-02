@@ -150,6 +150,9 @@ export default function CalendarMatrix({
                   const postsOnDate = clientPostsByDate[dStr] || [];
                   const hasPost = postsOnDate.length > 0;
                   const count = postsOnDate.length;
+                  const postedPosts = postsOnDate.filter(p => p.isPosted);
+                  const allPosted = hasPost && postedPosts.length === count;
+                  const postedColor = postedPosts.find(p => p.colGColor)?.colGColor || (allPosted ? '#00FF00' : null);
                   const { isWeekend, isToday } = getDayInfo(dStr);
 
                   return (
@@ -169,12 +172,15 @@ export default function CalendarMatrix({
                         <button
                           type="button"
                           onClick={() => onSelectCell(clientName, dStr, postsOnDate)}
+                          style={allPosted && postedColor ? { backgroundColor: postedColor } : undefined}
                           className={`w-full h-full rounded-md flex items-center justify-center font-bold transition transform active:scale-95 cursor-pointer shadow-2xs ${
-                            count > 1
+                            allPosted
+                              ? 'text-zinc-950 ring-1 ring-green-600/70 hover:brightness-95 text-xs'
+                              : count > 1
                               ? 'bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] ring-2 ring-emerald-300'
                               : 'bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs'
                           }`}
-                          title={`Click to view: ${count} post(s) for ${clientName} on ${dStr}\nTopic: ${postsOnDate[0].topic || postsOnDate[0].postType}`}
+                          title={`Click to view: ${count} post(s) for ${clientName} on ${dStr}${allPosted ? ' (Posted)' : postedPosts.length > 0 ? ` (${postedPosts.length}/${count} Posted)` : ''}\nTopic: ${postsOnDate[0].topic || postsOnDate[0].postType}`}
                         >
                           <span className="flex items-center justify-center gap-0.5">
                             <Check className={compactMode ? 'w-3 h-3 stroke-[3]' : 'w-3.5 h-3.5 stroke-[3]'} />
