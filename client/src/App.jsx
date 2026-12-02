@@ -76,6 +76,7 @@ export default function App() {
 
   const hasInitializedClients = useRef(false);
   const hasAutoSynced = useRef(false);
+  const loadDataRef = useRef(null);
 
   // Modals state
   const [activeModal, setActiveModal] = useState({
@@ -125,6 +126,10 @@ export default function App() {
   }, [postingMonth, dataAddedMonth, selectedClients, searchQuery]);
 
   useEffect(() => {
+    loadDataRef.current = loadData;
+  }, [loadData]);
+
+  useEffect(() => {
     loadData();
   }, [loadData]);
 
@@ -139,8 +144,8 @@ export default function App() {
       try {
         setSyncing(true);
         const res = await syncData();
-        if (!cancelled && res && res.success) {
-          await loadData();
+        if (!cancelled && res && res.success && loadDataRef.current) {
+          await loadDataRef.current();
         }
       } catch (err) {
         console.warn('Background auto-sync skipped:', err.message);
