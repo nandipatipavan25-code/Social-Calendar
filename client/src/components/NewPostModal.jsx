@@ -4,7 +4,11 @@ import { createPost } from '../api';
 
 export default function NewPostModal({ clients, initialPostingDate, initialClient, onSuccess, onClose }) {
   const [client, setClient] = useState(initialClient || (clients[0] ? clients[0].name : ''));
-  const [postingDate, setPostingDate] = useState(initialPostingDate || '2026-11-16');
+  const defaultDate = (() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  })();
+  const [postingDate, setPostingDate] = useState(initialPostingDate || defaultDate);
   const [postType, setPostType] = useState('Creative');
   const [topic, setTopic] = useState('');
   const [imgContent, setImgContent] = useState('');

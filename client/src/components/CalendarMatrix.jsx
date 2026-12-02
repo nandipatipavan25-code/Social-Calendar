@@ -1,13 +1,18 @@
 import React, { useRef } from 'react';
 import { Check, Calendar } from 'lucide-react';
 
+function getDefaultTodayStr() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
 export default function CalendarMatrix({
   matrix,
   dates,
   clients,
   onSelectCell,
   compactMode,
-  todayStr = '2026-11-13' // Local time in system metadata
+  todayStr = getDefaultTodayStr()
 }) {
   const containerRef = useRef(null);
 

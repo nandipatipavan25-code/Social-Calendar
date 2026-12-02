@@ -12,8 +12,10 @@ app.use(express.json());
 // Main consolidated calendar API
 app.get('/api/calendar', async (req, res) => {
   try {
+    const now = new Date();
+    const defaultPostingMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
     const {
-      postingMonth = '2026-11',
+      postingMonth = defaultPostingMonth,
       dataAddedMonth = 'all',
       client = 'all',
       clients = '',

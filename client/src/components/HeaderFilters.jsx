@@ -187,11 +187,16 @@ export default function HeaderFilters({
               className="bg-transparent font-semibold text-zinc-900 focus:outline-hidden text-xs py-1 cursor-pointer"
             >
               <option value="all">All Months (View All)</option>
-              {availablePostingMonths.map((ym) => (
-                <option key={ym} value={ym}>
-                  {formatMonthName(ym)}
-                </option>
-              ))}
+              {(() => {
+                const monthOptions = postingMonth !== 'all' && !availablePostingMonths.includes(postingMonth)
+                  ? [...availablePostingMonths, postingMonth].sort()
+                  : availablePostingMonths;
+                return monthOptions.map((ym) => (
+                  <option key={ym} value={ym}>
+                    {formatMonthName(ym)}
+                  </option>
+                ));
+              })()}
             </select>
           </div>
 

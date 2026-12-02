@@ -9,6 +9,15 @@ import SheetConfigModal from './components/SheetConfigModal';
 import { fetchCalendarData, syncData } from './api';
 import { Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
 
+function getLocalTodayStr() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+function getLocalCurrentMonth() {
+  return getLocalTodayStr().slice(0, 7);
+}
+
 function resolveInitialNineClients(clientList) {
   if (!clientList || clientList.length === 0) return [];
   const targetTerms = [
@@ -63,7 +72,7 @@ export default function App() {
     multiPostCount: 0
   });
 
-  const [postingMonth, setPostingMonth] = useState('2026-11');
+  const [postingMonth, setPostingMonth] = useState(() => getLocalCurrentMonth());
   const [dataAddedMonth, setDataAddedMonth] = useState('all');
   const [selectedClients, setSelectedClients] = useState([]);
   const [initialNineClients, setInitialNineClients] = useState([]);
@@ -189,7 +198,7 @@ export default function App() {
   };
 
   const handleResetToday = () => {
-    setPostingMonth('2026-11');
+    setPostingMonth(getLocalCurrentMonth());
     setDataAddedMonth('all');
     setSelectedClients(initialNineClients);
     setSearchQuery('');
@@ -277,7 +286,7 @@ export default function App() {
           clients={calendarData.clients}
           onSelectCell={handleCellClick}
           compactMode={compactMode}
-          todayStr="2026-11-13"
+          todayStr={getLocalTodayStr()}
         />
       </main>
 
@@ -295,7 +304,7 @@ export default function App() {
       {newPostModalOpen && (
         <NewPostModal
           clients={activeAllClients}
-          initialPostingDate={`${postingMonth !== 'all' ? postingMonth : '2026-11'}-16`}
+          initialPostingDate={postingMonth !== 'all' ? `${postingMonth}-01` : getLocalTodayStr()}
           initialClient={selectedClients.length === 1 ? selectedClients[0] : ''}
           onSuccess={() => {
             setNewPostModalOpen(false);

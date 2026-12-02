@@ -1,7 +1,12 @@
 const API_BASE = '/api';
 
+function getDefaultPostingMonth() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+}
+
 export async function fetchCalendarData({
-  postingMonth = '2026-11',
+  postingMonth = getDefaultPostingMonth(),
   dataAddedMonth = 'all',
   client = 'all',
   clients = [],
