@@ -69,7 +69,7 @@ export default function CalendarMatrix({
             {/* Top-Left Corner Header (Sticky Left + Sticky Top) */}
             <th 
               scope="col"
-              className="sticky top-0 left-0 z-30 bg-white border-b border-r border-zinc-200 px-4 py-2.5 font-bold text-zinc-700 w-64 min-w-[240px] max-w-[280px] shadow-[2px_2px_4px_-1px_rgba(0,0,0,0.06)]"
+              className="sticky top-0 left-0 z-30 bg-white border-b border-r border-zinc-200 px-3 py-2 font-bold text-zinc-700 w-52 min-w-[190px] max-w-[230px] shadow-[2px_2px_4px_-1px_rgba(0,0,0,0.06)]"
             >
               <div className="flex items-center justify-between">
                 <span>Client Name ({clients.length})</span>
@@ -86,13 +86,13 @@ export default function CalendarMatrix({
                   key={dStr}
                   scope="col"
                   className={`sticky top-0 z-20 border-b border-r border-zinc-200 text-center transition-colors ${
-                    compactMode ? 'px-1 py-1 min-w-[34px] max-w-[42px]' : 'px-2 py-2 min-w-[44px] max-w-[54px]'
+                    compactMode ? 'px-0.5 py-1 min-w-[28px]' : 'px-1 py-1.5 min-w-[36px]'
                   } ${
                     isToday
                       ? 'bg-emerald-50/90 text-emerald-950 ring-1 ring-emerald-500'
                       : isWeekend
-                      ? 'bg-zinc-50/80 text-zinc-500'
-                      : 'bg-white text-zinc-700'
+                      ? 'bg-zinc-50/80 text-zinc-600'
+                      : 'bg-white text-zinc-800'
                   }`}
                   title={`${dStr} (${monthAbbr} ${dayNum})`}
                 >
@@ -101,7 +101,7 @@ export default function CalendarMatrix({
                       {weekday}
                     </span>
                     <span className={`font-bold mt-0.5 leading-tight ${compactMode ? 'text-xs' : 'text-sm'} ${
-                      isToday ? 'text-emerald-700 underline decoration-2 underline-offset-2' : ''
+                      isToday ? 'text-emerald-700 underline decoration-2 underline-offset-2' : isWeekend ? 'text-zinc-600' : 'text-zinc-900'
                     }`}>
                       {dayNum}
                     </span>
@@ -129,7 +129,7 @@ export default function CalendarMatrix({
                 className="hover:bg-zinc-50/70 transition-colors group"
               >
                 {/* Sticky Left Column: Client Name */}
-                <td className="sticky left-0 z-10 bg-white group-hover:bg-zinc-50/95 border-b border-r border-zinc-200 px-4 py-2 font-medium text-zinc-900 w-64 min-w-[240px] max-w-[280px] truncate shadow-[2px_0_4px_-1px_rgba(0,0,0,0.06)]">
+                <td className="sticky left-0 z-10 bg-white group-hover:bg-zinc-50/95 border-b border-r border-zinc-200 px-3 py-2 font-medium text-zinc-900 w-52 min-w-[190px] max-w-[230px] truncate shadow-[2px_0_4px_-1px_rgba(0,0,0,0.06)]">
                   <div className="flex items-center justify-between gap-2">
                     <span className="truncate text-xs font-semibold text-zinc-800" title={clientName}>
                       {clientName}
