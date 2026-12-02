@@ -75,6 +75,7 @@ export default function App() {
   const [toast, setToast] = useState(null);
 
   const hasInitializedClients = useRef(false);
+  const hasAutoSynced = useRef(false);
 
   // Modals state
   const [activeModal, setActiveModal] = useState({
@@ -126,6 +127,34 @@ export default function App() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  // Trigger a background live Google Sheets sync once on initial page load
+  // (ensures serverless deployments like Vercel fetch the latest sheet data automatically)
+  useEffect(() => {
+    if (hasAutoSynced.current) return;
+    hasAutoSynced.current = true;
+
+    let cancelled = false;
+    (async () => {
+      try {
+        setSyncing(true);
+        const res = await syncData();
+        if (!cancelled && res && res.success) {
+          await loadData();
+        }
+      } catch (err) {
+        console.warn('Background auto-sync skipped:', err.message);
+      } finally {
+        if (!cancelled) {
+          setSyncing(false);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Handle Refresh Data / Live Synchronization
   const handleSync = async () => {

@@ -10,7 +10,7 @@ app.use(cors());
 app.use(express.json());
 
 // Main consolidated calendar API
-app.get('/api/calendar', (req, res) => {
+app.get('/api/calendar', async (req, res) => {
   try {
     const {
       postingMonth = '2026-11',
@@ -19,6 +19,10 @@ app.get('/api/calendar', (req, res) => {
       clients = '',
       search = ''
     } = req.query;
+
+    if (!syncService.cache || !syncService.cache.posts) {
+      await syncService.syncFromGoogleSheets();
+    }
 
     const cache = syncService.cache;
     if (!cache || !cache.posts) {

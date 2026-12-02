@@ -18,14 +18,17 @@ class SyncService {
     this.cache = null;
     this.sheetId = DEFAULT_SHEET_ID;
     this.isSyncing = false;
+    this.syncPromise = null;
     this.autoSyncIntervalMinutes = 15;
     this.loadInitialData();
-    // Do an immediate live sync on startup in background
-    setTimeout(() => {
-      this.syncFromGoogleSheets().catch(err => {
-        console.warn('Initial live sync notice:', err.message);
-      });
-    }, 1000);
+    // Do an immediate live sync on startup in background for long-running servers
+    if (!IS_VERCEL) {
+      setTimeout(() => {
+        this.syncFromGoogleSheets().catch(err => {
+          console.warn('Initial live sync notice:', err.message);
+        });
+      }, 1000);
+    }
   }
 
   loadInitialData() {
@@ -63,11 +66,18 @@ class SyncService {
       if (depth > 5) return Promise.reject(new Error('Too many redirects while downloading Google Sheet'));
 
       return new Promise((resolve, reject) => {
-        https.get(url, (res) => {
+        const req = https.get(url, {
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (compatible; SocialCalendarSync/1.0)'
+          },
+          timeout: 45000
+        }, (res) => {
           if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+            res.resume();
             return getWithRedirects(res.headers.location, depth + 1).then(resolve).catch(reject);
           }
           if (res.statusCode !== 200) {
+            res.resume();
             return reject(new Error(`Google Sheets export returned HTTP ${res.statusCode}`));
           }
           const fileStream = fs.createWriteStream(destPath);
@@ -77,7 +87,11 @@ class SyncService {
             resolve(destPath);
           });
           fileStream.on('error', reject);
-        }).on('error', reject);
+        });
+        req.on('timeout', () => {
+          req.destroy(new Error('Google Sheets download timed out'));
+        });
+        req.on('error', reject);
       });
     };
 
@@ -143,60 +157,65 @@ class SyncService {
       this.sheetId = targetSheetId.trim();
     }
 
-    if (this.isSyncing) {
-      return { status: 'in-progress', message: 'Sync already in progress' };
+    if (this.isSyncing && this.syncPromise) {
+      return this.syncPromise;
     }
 
     this.isSyncing = true;
-    const startTime = Date.now();
-    console.log(`Starting live download from Google Sheets ID: ${this.sheetId}...`);
+    this.syncPromise = (async () => {
+      const startTime = Date.now();
+      console.log(`Starting live download from Google Sheets ID: ${this.sheetId}...`);
 
-    try {
-      await this.downloadLiveGoogleSheet(this.sheetId, LIVE_XLSX_PATH);
-      
-      const stats = fs.statSync(LIVE_XLSX_PATH);
-      if (stats.size < 1000) {
-        throw new Error('Downloaded file is too small; sheet may be private or invalid');
+      try {
+        await this.downloadLiveGoogleSheet(this.sheetId, LIVE_XLSX_PATH);
+
+        const stats = fs.statSync(LIVE_XLSX_PATH);
+        if (stats.size < 1000) {
+          throw new Error('Downloaded file is too small; sheet may be private or invalid');
+        }
+
+        const wb = XLSX.readFile(LIVE_XLSX_PATH);
+        const updatedCache = this.syncFromWorkbook(wb, 'Google Sheets (Live Connected)');
+
+        const durationSeconds = ((Date.now() - startTime) / 1000).toFixed(1);
+        console.log(`Successfully fetched live data from Google Sheet in ${durationSeconds}s (${updatedCache.totalPosts} posts across ${updatedCache.totalClients} clients)`);
+
+        return {
+          success: true,
+          message: `Successfully synchronized live data from Google Sheet in ${durationSeconds}s!`,
+          lastSyncTime: updatedCache.lastSyncTime,
+          syncSource: updatedCache.syncSource,
+          totalClients: updatedCache.totalClients,
+          totalPosts: updatedCache.totalPosts,
+          sheetUrl: updatedCache.sheetUrl
+        };
+      } catch (err) {
+        console.error(`Live Google Sheet download failed (${err.message}). Using local backup...`);
+
+        // Fallback cleanly to local archive or cached workbook
+        const fallbackCache = this.syncFromLocal();
+        fallbackCache.syncStatus = 'warning';
+        fallbackCache.syncError = err.message;
+        this.cache = fallbackCache;
+        this.saveCache();
+
+        return {
+          success: true,
+          warning: true,
+          message: `Could not connect to live Google Sheet (${err.message}). Loaded data from local archive.`,
+          lastSyncTime: this.cache.lastSyncTime,
+          syncSource: this.cache.syncSource,
+          totalClients: this.cache.totalClients,
+          totalPosts: this.cache.totalPosts,
+          sheetUrl: `https://docs.google.com/spreadsheets/d/${this.sheetId}/edit`
+        };
+      } finally {
+        this.isSyncing = false;
+        this.syncPromise = null;
       }
+    })();
 
-      const wb = XLSX.readFile(LIVE_XLSX_PATH);
-      const updatedCache = this.syncFromWorkbook(wb, 'Google Sheets (Live Connected)');
-      
-      const durationSeconds = ((Date.now() - startTime) / 1000).toFixed(1);
-      console.log(`Successfully fetched live data from Google Sheet in ${durationSeconds}s (${updatedCache.totalPosts} posts across ${updatedCache.totalClients} clients)`);
-
-      this.isSyncing = false;
-      return {
-        success: true,
-        message: `Successfully synchronized live data from Google Sheet in ${durationSeconds}s!`,
-        lastSyncTime: updatedCache.lastSyncTime,
-        syncSource: updatedCache.syncSource,
-        totalClients: updatedCache.totalClients,
-        totalPosts: updatedCache.totalPosts,
-        sheetUrl: updatedCache.sheetUrl
-      };
-    } catch (err) {
-      this.isSyncing = false;
-      console.error(`Live Google Sheet download failed (${err.message}). Using local backup...`);
-
-      // Fallback cleanly to local archive or cached workbook
-      const fallbackCache = this.syncFromLocal();
-      fallbackCache.syncStatus = 'warning';
-      fallbackCache.syncError = err.message;
-      this.cache = fallbackCache;
-      this.saveCache();
-
-      return {
-        success: true,
-        warning: true,
-        message: `Could not connect to live Google Sheet (${err.message}). Loaded data from local archive.`,
-        lastSyncTime: this.cache.lastSyncTime,
-        syncSource: this.cache.syncSource,
-        totalClients: this.cache.totalClients,
-        totalPosts: this.cache.totalPosts,
-        sheetUrl: `https://docs.google.com/spreadsheets/d/${this.sheetId}/edit`
-      };
-    }
+    return this.syncPromise;
   }
 
   setSheetId(newId) {
